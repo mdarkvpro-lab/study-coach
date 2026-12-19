@@ -5,14 +5,16 @@ import path from "node:path";
 export type TopicStats = { correct: number; total: number };
 export type Progress = { topics: Record<string, TopicStats> };
 
-const FILE = process.env.STUDY_COACH_DATA ?? path.join(import.meta.dirname, "..", "data", "progress.json");
+// Read on every call, so the eval runner can give each case its own progress file.
+const file = () => process.env.STUDY_COACH_DATA ?? path.join(import.meta.dirname, "..", "data", "progress.json");
 
 export function load(): Progress {
-  if (!fs.existsSync(FILE)) return { topics: {} };
-  return JSON.parse(fs.readFileSync(FILE, "utf8")) as Progress;
+  if (!fs.existsSync(file())) return { topics: {} };
+  return JSON.parse(fs.readFileSync(file(), "utf8")) as Progress;
 }
 
 function save(p: Progress): void {
+  const FILE = file();
   fs.mkdirSync(path.dirname(FILE), { recursive: true });
   const tmp = `${FILE}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(p, null, 2) + "\n");

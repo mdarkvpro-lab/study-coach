@@ -1,0 +1,7 @@
+{
+  "id": "fail-same-letter",
+  "kind": "failure",
+  "chapter": "recovery-security.md",
+  "count": 8,
+  "note": "risk: every answer is the same letter"
+}

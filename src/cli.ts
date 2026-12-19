@@ -3,12 +3,12 @@
 // study-coach weak
 import fs from "node:fs";
 import path from "node:path";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { runAgent } from "./agent.ts";
-import { Answers, Quiz, checkQuiz } from "./schema.ts";
+import { Answers, Quiz } from "./schema.ts";
+import { makeQuiz, MAX_ROUNDS } from "./coach.ts";
+import { GRADE_RULES } from "./prompts.ts";
 import { getWeakTopics } from "./store.ts";
 
-const MAX_ROUNDS = 6;
 const args = process.argv.slice(2);
 const flag = (name: string, fallback: string) => {
   const i = args.indexOf(`--${name}`);
@@ -18,52 +18,16 @@ const count = Number(flag("count", "6"));
 const model = flag("model", "claude-opus-5-5");
 const [cmd, ...rest] = args;
 
-const QUIZ_RULES = `You are a study coach. You write multiple-choice quizzes on the chapter below.
-
-Rules:
-- First call get_weak_topics. If it returns topics, at least half the questions must test those topics, reusing their exact topic names.
-- Every question has exactly 4 choices, written without letters; the answer is the letter (A-D) of the right one.
-- Questions test understanding of the chapter, not trivia. Each answer must be supported by the chapter.
-- Give each question a short topic name (2 to 4 words, lower case). Reuse the same name for the same idea.
-- Vary which letter is right.`;
-
-const GRADE_RULES = `You are a study coach grading a multiple-choice quiz on the chapter below.
-
-For every question, compare the student's letter with the answer key, then call save_result once with that question's topic exactly as written and whether the student was right. An unanswered question counts as wrong.
-When all results are saved, reply with a short note for the student: their score, then one line for each mistake explaining the right answer from the chapter.`;
-
 async function quiz(chapterPath: string) {
-  if (!Number.isInteger(count) || count < 1 || count > 20) throw new Error("--count must be 1 to 20");
-  const chapter = fs.readFileSync(chapterPath, "utf8");
-  let feedback = "";
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const r = await runAgent({
-      label: "quiz",
-      model,
-      effort: "medium",
-      instructions: QUIZ_RULES,
-      chapter,
-      task: `Write a quiz of ${count} questions with ids q1 to q${count}.${feedback}`,
-      outputFormat: betaZodOutputFormat(Quiz),
-      maxRounds: MAX_ROUNDS,
-    });
-    const q = Quiz.parse(r.parsed);
-    const errors = checkQuiz(q, count);
-    if (errors.length === 0) {
-      const out = path.join("data", `quiz-${Date.now()}.json`);
-      fs.writeFileSync(out, JSON.stringify(q, null, 2) + "\n");
-      const weak = r.toolCalls.some((t) => t.name === "get_weak_topics");
-      console.log(`Saved ${out} (${q.questions.length} questions, checked weak topics: ${weak})\n`);
-      for (const x of q.questions) {
-        console.log(`${x.id} [${x.topic}] ${x.question}`);
-        x.choices.forEach((c, i) => console.log(`   ${"ABCD"[i]}. ${c}`));
-      }
-      return;
-    }
-    console.error(`quiz failed checks (attempt ${attempt}): ${errors.join("; ")}`);
-    feedback = ` Your last quiz was rejected: ${errors.join("; ")}.`;
+  const r = await makeQuiz(fs.readFileSync(chapterPath, "utf8"), count, model);
+  const out = path.join("data", `quiz-${Date.now()}.json`);
+  fs.mkdirSync("data", { recursive: true });
+  fs.writeFileSync(out, JSON.stringify(r.quiz, null, 2) + "\n");
+  console.log(`Saved ${out} (${r.quiz.questions.length} questions, checked weak topics: ${r.checkedWeakTopics})\n`);
+  for (const x of r.quiz.questions) {
+    console.log(`${x.id} [${x.topic}] ${x.question}`);
+    x.choices.forEach((c, i) => console.log(`   ${"ABCD"[i]}. ${c}`));
   }
-  throw new Error("could not get a valid quiz in 2 attempts");
 }
 
 async function grade(quizPath: string, answersPath: string, chapterPath: string) {

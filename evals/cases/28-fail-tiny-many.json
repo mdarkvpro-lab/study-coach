@@ -1,0 +1,7 @@
+{
+  "id": "fail-tiny-many",
+  "kind": "failure",
+  "chapter": "ma-phone-readme.md",
+  "count": 8,
+  "note": "risk: tiny chapter, many questions: trivia, repeats or answers not in the chapter"
+}

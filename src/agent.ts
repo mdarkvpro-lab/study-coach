@@ -11,7 +11,7 @@ import { mockClient } from "./mock.ts";
 export const MOCK = process.env.STUDY_COACH_MOCK === "1";
 let real: Anthropic | undefined;
 // The real client is only built when needed, so mock runs work with no credentials at all.
-const api = () => (MOCK ? (mockClient as unknown as Anthropic) : (real ??= new Anthropic()));
+export const api = () => (MOCK ? (mockClient as unknown as Anthropic) : (real ??= new Anthropic()));
 
 // $ per million tokens: input, output, 5-minute cache write (1.25x input), cache read.
 const PRICES: Record<string, { in: number; out: number; write: number; read: number }> = {

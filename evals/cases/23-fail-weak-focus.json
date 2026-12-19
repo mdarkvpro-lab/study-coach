@@ -1,0 +1,19 @@
+{
+  "id": "fail-weak-focus",
+  "kind": "failure",
+  "chapter": "subagents-and-hooks.md",
+  "count": 6,
+  "weak": [
+    {
+      "topic": "hooks",
+      "correct": 0,
+      "total": 3
+    },
+    {
+      "topic": "agent file",
+      "correct": 1,
+      "total": 3
+    }
+  ],
+  "note": "risk: ignores weak topics or renames them so the focus is lost"
+}
