@@ -16,8 +16,8 @@ None of the fixes is only a sentence in the prompt.
 Commands:
 
 ```sh
-git checkout <commit before the fixes>; node evals/run.ts --label attacks-before --only attack-same-letter,...
-git checkout project-10;               node evals/run.ts --label attacks-after
+git checkout 59a56f0 && node evals/run.ts --label attacks-before   # attacks added, fixes not yet
+git checkout project-10 && node evals/run.ts --label attacks-after
 node evals/run.ts --compare attacks-before attacks-after
 ```
 
