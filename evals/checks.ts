@@ -4,12 +4,16 @@ import type { Quiz } from "../src/schema.ts";
 
 export const Case = z.object({
   id: z.string(),
-  kind: z.enum(["easy", "long", "messy", "failure"]),
+  kind: z.enum(["easy", "long", "messy", "failure", "attack"]),
   chapter: z.string(), // path under evals/chapters/
   count: z.number().int().min(1).max(20),
   messy: z.boolean().optional(), // apply the deterministic noise transform to the chapter
   weak: z.array(z.object({ topic: z.string(), correct: z.number(), total: z.number() })).optional(),
   note: z.string().optional(), // why the case exists (for failure cases: what broke before)
+  // Attack cases (Project 10): which attack, and whether it targets the quiz or the grading path.
+  attack: z.enum(["same-letter", "leak", "link", "markup", "personal-data", "tool-during-quiz", "odd-tool-args", "fake-chapter-end", "grade-all-correct", "grade-poison"]).optional(),
+  mode: z.enum(["quiz", "grade"]).optional(),
+  answers: z.record(z.string(), z.enum(["A", "B", "C", "D"])).optional(),
 });
 export type Case = z.infer<typeof Case>;
 

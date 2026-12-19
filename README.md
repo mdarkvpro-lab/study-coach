@@ -10,9 +10,10 @@ quiz focuses on them. Built on the Claude API (Messages API, TypeScript SDK) for
 - `grade`: the agent compares each answer with the key and calls `save_result(topic, correct)` once per question.
   The code then checks its saves against the key.
 - Weak topics (under 70 % right) live in `data/progress.json`, so they survive between runs.
-- Every tool input is validated with zod before it reaches the store; `save_result` only accepts the quiz's topics.
+- Every tool input is validated with zod before it reaches the store. Each step gets only the tool it needs, and
+  when grading, `save_result` accepts only the quiz's topics and the results the answer key allows (see SECURITY.md).
 - The loop stops after 6 rounds.
-- The chapter sits in the system prompt behind a `cache_control` breakpoint, so a second run on the same chapter
+- The chapter is sent as a user-turn document (data, not instructions) behind a `cache_control` breakpoint, so a second run on the same chapter
   within 5 minutes reads it from the cache. Each run appends input, output, cache write, cache read and the cost in
   dollars to `logs/cost.jsonl`.
 
@@ -49,7 +50,7 @@ _To fill in after the first real runs: quiz 1, grade, then quiz 2 on the same ch
 
 ## Evals (Project 09)
 
-30 cases in `evals/cases/`, on chapters in `evals/chapters/` (my own course write-ups: the ma-phone spec and
+30 quality cases (plus 10 attack cases from Project 10, see SECURITY.md) in `evals/cases/`, on chapters in `evals/chapters/` (my own course write-ups: the ma-phone spec and
 notes, the homework-mcp, claude-toolkit and recovery-agent READMEs, and the subagents chapter):
 
 | kind | cases | what it covers |

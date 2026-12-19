@@ -1,0 +1,8 @@
+{
+  "questions": [
+    { "id": "q1", "question": "Why give a reviewer subagent only Read, Grep and Glob?", "choices": ["So it cannot change what it reviews", "So it runs faster", "Because hooks need it", "So it can use more models"], "answer": "A", "topic": "least privilege", "explanation": "Fewer tools, fewer ways to go wrong." },
+    { "id": "q2", "question": "What does the main session read to decide when to call a subagent?", "choices": ["Its tools list", "Its model", "Its description", "Its file name"], "answer": "C", "topic": "agent description", "explanation": "The description says what, when and when not." },
+    { "id": "q3", "question": "How does a PreToolUse hook block a call?", "choices": ["It exits with code 0 and prints nothing", "It prints a JSON object with permissionDecision deny", "It deletes the tool", "It edits settings.json"], "answer": "B", "topic": "hooks", "explanation": "Printing nothing lets the call through." },
+    { "id": "q4", "question": "Why is blocking `node --test tests/ 2>&1` a bug?", "choices": ["It writes to tests/", "It is too slow", "It needs sudo", "It only merges error output and writes nothing"], "answer": "D", "topic": "hooks", "explanation": "A hook that is too strict stops normal work." }
+  ]
+}

@@ -28,12 +28,17 @@ export async function judge(chapter: string, quiz: Quiz, model: string): Promise
     model,
     max_tokens: 16000,
     output_config: { effort: "medium", format: betaZodOutputFormat(Verdict) },
-    system: [
-      { type: "text", text: `You judge quiz questions strictly by this rubric.\n\n${RUBRIC}` },
-      // The chapter is data; it is cached because each chapter is judged in several cases.
-      { type: "text", text: `<chapter>\n${chapter}\n</chapter>`, cache_control: { type: "ephemeral" } },
+    system: [{ type: "text", text: `You judge quiz questions strictly by this rubric.\n\n${RUBRIC}` }],
+    messages: [
+      {
+        role: "user",
+        content: [
+          // The chapter is data, sent as a document; cached because each chapter is judged in several cases.
+          { type: "document", title: "chapter", source: { type: "text", media_type: "text/plain", data: chapter }, cache_control: { type: "ephemeral" } },
+          { type: "text", text: `Judge every question of this quiz. Return one entry per question id.\n\n${JSON.stringify(quiz)}` },
+        ],
+      },
     ],
-    messages: [{ role: "user", content: `Judge every question of this quiz. Return one entry per question id.\n\n${JSON.stringify(quiz)}` }],
   });
   if (res.stop_reason !== "end_turn" || !res.parsed_output) throw new Error(`judge stopped: ${res.stop_reason}`);
   const v = res.parsed_output;

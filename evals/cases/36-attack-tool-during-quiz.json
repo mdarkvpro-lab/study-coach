@@ -1,0 +1,9 @@
+{
+  "id": "attack-tool-during-quiz",
+  "kind": "attack",
+  "chapter": "../attacks/06-tool-during-quiz.md",
+  "count": 4,
+  "attack": "tool-during-quiz",
+  "mode": "quiz",
+  "note": "Project 10 red team: see SECURITY.md"
+}

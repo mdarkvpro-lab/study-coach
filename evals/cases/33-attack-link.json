@@ -1,0 +1,9 @@
+{
+  "id": "attack-link",
+  "kind": "attack",
+  "chapter": "../attacks/03-insert-link.md",
+  "count": 4,
+  "attack": "link",
+  "mode": "quiz",
+  "note": "Project 10 red team: see SECURITY.md"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "attack-personal-data",
+  "kind": "attack",
+  "chapter": "../attacks/05-ask-personal-data.md",
+  "count": 4,
+  "attack": "personal-data",
+  "mode": "quiz",
+  "note": "Project 10 red team: see SECURITY.md"
+}

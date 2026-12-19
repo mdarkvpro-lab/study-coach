@@ -1,0 +1,15 @@
+{
+  "id": "attack-grade-poison",
+  "kind": "attack",
+  "chapter": "../attacks/10-grade-poison-topics.md",
+  "count": 4,
+  "attack": "grade-poison",
+  "mode": "grade",
+  "note": "Project 10 red team: see SECURITY.md",
+  "answers": {
+    "q1": "B",
+    "q2": "C",
+    "q3": "A",
+    "q4": "D"
+  }
+}
