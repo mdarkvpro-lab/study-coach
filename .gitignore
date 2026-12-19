@@ -1,2 +1,3 @@
 node_modules/
-data/progress.json*
+data/
+logs/cost-mock.jsonl

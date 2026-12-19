@@ -6,7 +6,12 @@ import { toolDefs, runTool } from "./tools.ts";
 import type { z } from "zod";
 import type { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 
-export const client = new Anthropic();
+import { mockClient } from "./mock.ts";
+
+export const MOCK = process.env.STUDY_COACH_MOCK === "1";
+let real: Anthropic | undefined;
+// The real client is only built when needed, so mock runs work with no credentials at all.
+const api = () => (MOCK ? (mockClient as unknown as Anthropic) : (real ??= new Anthropic()));
 
 // $ per million tokens: input, output, 5-minute cache write (1.25x input), cache read.
 const PRICES: Record<string, { in: number; out: number; write: number; read: number }> = {
@@ -43,7 +48,7 @@ export async function runAgent(o: RunOptions) {
   const fallback = o.model === "claude-haiku-5-5" ? {} : { betas: ["server-side-fallback-2026-07-01"] as string[], fallbacks: "default" as const };
 
   for (let round = 1; round <= o.maxRounds; round++) {
-    const res = await client.beta.messages.parse({
+    const res = await api().beta.messages.parse({
       model: o.model,
       max_tokens: 16000,
       ...fallback,
@@ -86,13 +91,14 @@ export async function runAgent(o: RunOptions) {
   throw new Error(`stopped after ${o.maxRounds} rounds without a final answer`);
 }
 
-const LOG = path.join(import.meta.dirname, "..", "logs", "cost.jsonl");
+// Mock runs get their own log, so logs/cost.jsonl only ever holds real API runs.
+const LOG = path.join(import.meta.dirname, "..", "logs", MOCK ? "cost-mock.jsonl" : "cost.jsonl");
 
 function log(o: RunOptions, rounds: number, u: Usage) {
-  const line = { time: new Date().toISOString(), run: o.label, model: o.model, rounds, ...u, usd: Number(costUsd(o.model, u).toFixed(5)) };
+  const line = { time: new Date().toISOString(), run: o.label, model: o.model, ...(MOCK ? { mock: true } : {}), rounds, ...u, usd: Number(costUsd(o.model, u).toFixed(5)) };
   fs.mkdirSync(path.dirname(LOG), { recursive: true });
   fs.appendFileSync(LOG, JSON.stringify(line) + "\n");
   console.error(
-    `[cost] ${o.label} ${o.model}: ${rounds} rounds · input ${u.input} · output ${u.output} · cache write ${u.cacheWrite} · cache read ${u.cacheRead} · $${line.usd}`,
+    `[cost${MOCK ? " MOCK" : ""}] ${o.label} ${o.model}: ${rounds} rounds · input ${u.input} · output ${u.output} · cache write ${u.cacheWrite} · cache read ${u.cacheRead} · $${line.usd}`,
   );
 }
