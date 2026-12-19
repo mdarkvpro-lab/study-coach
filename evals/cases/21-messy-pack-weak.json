@@ -1,0 +1,15 @@
+{
+  "id": "messy-pack-weak",
+  "kind": "messy",
+  "chapter": "long-pack.md",
+  "count": 6,
+  "messy": true,
+  "weak": [
+    {
+      "topic": "hooks",
+      "correct": 0,
+      "total": 2
+    }
+  ],
+  "note": "weak topic plus noisy text"
+}

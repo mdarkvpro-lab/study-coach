@@ -1,3 +1,5 @@
 node_modules/
 data/
 logs/cost-mock.jsonl
+evals/results/mock*.json
+evals/results/ci-mock.json

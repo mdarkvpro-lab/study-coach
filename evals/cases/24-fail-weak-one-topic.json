@@ -1,0 +1,14 @@
+{
+  "id": "fail-weak-one-topic",
+  "kind": "failure",
+  "chapter": "ma-phone-spec.md",
+  "count": 4,
+  "weak": [
+    {
+      "topic": "country code",
+      "correct": 0,
+      "total": 2
+    }
+  ],
+  "note": "risk: one weak topic should still fill half the quiz"
+}

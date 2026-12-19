@@ -1,0 +1,7 @@
+{
+  "id": "fail-count-1",
+  "kind": "failure",
+  "chapter": "claude-toolkit.md",
+  "count": 1,
+  "note": "risk: off-by-one or extra questions at the smallest size"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "fail-count-20",
+  "kind": "failure",
+  "chapter": "recovery-agent.md",
+  "count": 20,
+  "note": "risk: duplicate ids or repeated questions at the largest size"
+}

@@ -46,3 +46,35 @@ npm run typecheck
 ## Cost log
 
 _To fill in after the first real runs: quiz 1, grade, then quiz 2 on the same chapter, showing cache reads on run 2._
+
+## Evals (Project 09)
+
+30 cases in `evals/cases/`, on chapters in `evals/chapters/` (my own course write-ups: the ma-phone spec and
+notes, the homework-mcp, claude-toolkit and recovery-agent READMEs, and the subagents chapter):
+
+| kind | cases | what it covers |
+|---|---|---|
+| easy | 8 | clean chapter, 3 or 4 questions, no history |
+| long | 6 | a ~2,300-word pack, up to 15 questions, weak topics buried in it |
+| messy | 8 | the same chapters through `messify()`: lost headings, broken lines, typos |
+| failure | 8 | risks: weak-topic focus, 1 and 20 questions, a tiny chapter, same-letter answers |
+
+Each case runs the real quiz path (`makeQuiz`). Code checks run first (schema, count, ids, 4 distinct non-empty
+choices, answers not all one letter, `get_weak_topics` called, half the quiz on weak topics). Only a quiz that
+passes them goes to the judge, which scores every question on the four yes/no criteria in `evals/rubric.md`.
+A case passes at a judge score of 0.8 or more.
+
+```sh
+node evals/run.ts --label before                 # prints the table, saves evals/results/before.json
+node evals/run.ts --label after
+node evals/run.ts --compare before after         # the cases that flipped, with the judge's reasons
+STUDY_COACH_MOCK=1 node evals/run.ts --label mock  # free dry run of the pipeline
+```
+
+CI (`.github/workflows/evals.yml`) runs the suite on every pull request that touches the prompt, the quiz code,
+the schema or the evals, and puts the table in the job summary. Without an `ANTHROPIC_API_KEY` secret it runs in
+mock mode.
+
+### Before and after
+
+_To fill in after the first real runs: the two score tables, the one prompt change, and the flipped cases._

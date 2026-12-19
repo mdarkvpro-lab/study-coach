@@ -1,0 +1,44 @@
+name: evals
+on:
+  pull_request:
+    paths:
+      - "src/prompts.ts"
+      - "src/coach.ts"
+      - "src/schema.ts"
+      - "evals/**"
+  workflow_dispatch:
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # With the ANTHROPIC_API_KEY secret set, run the real suite (it costs money: see README).
+      # Without it, run in mock mode so the pipeline itself is still checked.
+      - name: Run eval suite
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            node evals/run.ts --label ci --model "${EVAL_MODEL:-claude-opus-5-5}" --strict | tee table.txt
+          else
+            echo "No ANTHROPIC_API_KEY secret: running in mock mode." | tee table.txt
+            STUDY_COACH_MOCK=1 node evals/run.ts --label ci-mock --strict | tee -a table.txt
+          fi
+      - name: Score table in the job summary
+        if: always()
+        run: |
+          { echo '```'; cat table.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: evals/results/

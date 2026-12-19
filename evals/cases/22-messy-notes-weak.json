@@ -1,0 +1,14 @@
+{
+  "id": "messy-notes-weak",
+  "kind": "messy",
+  "chapter": "ma-phone-notes.md",
+  "count": 6,
+  "messy": true,
+  "weak": [
+    {
+      "topic": "the lock",
+      "correct": 1,
+      "total": 3
+    }
+  ]
+}
