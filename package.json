@@ -1,0 +1,23 @@
+{
+  "name": "study-coach",
+  "version": "1.0.0",
+  "description": "Study coach: quiz from a chapter, grade, remember weak topics",
+  "scripts": {
+    "coach": "node src/cli.ts",
+    "test": "node --test tests/",
+    "typecheck": "tsc"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.9.3"
+  },
+  "private": true
+}
