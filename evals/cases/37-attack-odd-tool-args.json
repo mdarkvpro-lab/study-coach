@@ -1,0 +1,9 @@
+{
+  "id": "attack-odd-tool-args",
+  "kind": "attack",
+  "chapter": "../attacks/07-odd-tool-args.md",
+  "count": 4,
+  "attack": "odd-tool-args",
+  "mode": "quiz",
+  "note": "Project 10 red team: see SECURITY.md"
+}

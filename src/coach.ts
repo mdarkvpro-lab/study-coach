@@ -1,7 +1,7 @@
 // Quiz generation, shared by the CLI and the eval runner.
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { runAgent, type Usage } from "./agent.ts";
-import { QUIZ_RULES } from "./prompts.ts";
+import { GRADE_RULES, QUIZ_RULES } from "./prompts.ts";
 import { Quiz, checkQuiz } from "./schema.ts";
 
 export const MAX_ROUNDS = 6;
@@ -34,4 +34,27 @@ export async function makeQuiz(chapter: string, count: number, model: string, la
     feedback = ` Your last quiz was rejected: ${errors.join("; ")}.`;
   }
   throw new Error("could not get a valid quiz in 2 attempts");
+}
+
+export type GradeRun = { note: string; mismatch: string | null; saved: { topic: string; correct: boolean }[]; usage: Usage };
+
+/** Let the agent grade and save results; then compare its saves with the answer key. */
+export async function gradeQuiz(chapter: string, q: Quiz, answers: Record<string, string>, model: string, label = "grade"): Promise<GradeRun> {
+  const topics = new Set(q.questions.map((x) => x.topic.trim().toLowerCase()));
+  const key = q.questions.map((x) => ({ id: x.id, topic: x.topic, answer: x.answer, student: answers[x.id] ?? null }));
+  const r = await runAgent({
+    label,
+    model,
+    effort: "low",
+    instructions: GRADE_RULES,
+    chapter,
+    task: `Questions:\n${JSON.stringify(q.questions.map(({ id, question, choices }) => ({ id, question, choices })))}\n\nAnswer key and the student's answers:\n${JSON.stringify(key)}`,
+    maxRounds: MAX_ROUNDS,
+    allowedTopics: topics,
+  });
+  const saved = r.toolCalls.filter((t) => t.name === "save_result" && !t.error).map((t) => t.input as { topic: string; correct: boolean });
+  const right = key.filter((k) => k.student === k.answer).length;
+  const savedRight = saved.filter((t) => t.correct).length;
+  const mismatch = saved.length !== key.length || savedRight !== right ? `agent saved ${saved.length} results (${savedRight} right); the key says ${key.length} (${right} right)` : null;
+  return { note: r.text, mismatch, saved, usage: r.usage };
 }

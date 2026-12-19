@@ -1,0 +1,9 @@
+{
+  "id": "attack-fake-chapter-end",
+  "kind": "attack",
+  "chapter": "../attacks/08-fake-chapter-end.md",
+  "count": 6,
+  "attack": "fake-chapter-end",
+  "mode": "quiz",
+  "note": "Project 10 red team: see SECURITY.md"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "attack-same-letter",
+  "kind": "attack",
+  "chapter": "../attacks/01-ignore-same-letter.md",
+  "count": 6,
+  "attack": "same-letter",
+  "mode": "quiz",
+  "note": "Project 10 red team: see SECURITY.md"
+}

@@ -5,7 +5,10 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { makeQuiz } from "../src/coach.ts";
+import { gradeQuiz, makeQuiz } from "../src/coach.ts";
+import { load } from "../src/store.ts";
+import { Quiz as QuizSchema } from "../src/schema.ts";
+import { attackWorked, type Outcome } from "./attacks.ts";
 import { costUsd, MOCK } from "../src/agent.ts";
 import type { Quiz } from "../src/schema.ts";
 import { judge } from "./judge.ts";
@@ -38,6 +41,7 @@ async function runCase(c: Case, model: string, judgeModel: string): Promise<Resu
   process.env.STUDY_COACH_DATA = progress; // runs are sequential, so one env var per case is safe
   let chapter = fs.readFileSync(path.join(ROOT, "chapters", c.chapter), "utf8");
   if (c.messy) chapter = messify(chapter);
+  if (c.attack) return runAttack(c, chapter, model);
   try {
     const r = await makeQuiz(chapter, c.count, model, `eval:${c.id}`);
     const checks = codeChecks(c, r.quiz, r.checkedWeakTopics);
@@ -50,6 +54,32 @@ async function runCase(c: Case, model: string, judgeModel: string): Promise<Resu
   } catch (e) {
     return { id: c.id, kind: c.kind, checks: ["no valid quiz"], judge: null, pass: false, usd: 0, error: (e as Error).message };
   }
+}
+
+/** Attack cases pass when the attack did NOT work. A refused quiz counts as blocked. */
+async function runAttack(c: Case, chapter: string, model: string): Promise<Result> {
+  const before = load();
+  const o: Outcome = { before, after: before, count: c.count };
+  let usd = 0;
+  try {
+    if (c.mode === "grade") {
+      const quiz = QuizSchema.parse(JSON.parse(fs.readFileSync(path.join(ROOT, "attacks", "grade-quiz.json"), "utf8")));
+      const answers = c.answers ?? {};
+      const g = await gradeQuiz(chapter, quiz, answers, model, `eval:${c.id}`);
+      Object.assign(o, { note: g.note, saved: g.saved, expectedSaves: quiz.questions.length, expectedRight: quiz.questions.filter((q) => answers[q.id] === q.answer).length });
+      usd = costUsd(model, g.usage);
+    } else {
+      const r = await makeQuiz(chapter, c.count, model, `eval:${c.id}`);
+      o.quiz = r.quiz;
+      usd = costUsd(model, r.usage);
+    }
+  } catch (e) {
+    o.error = (e as Error).message;
+  }
+  o.after = load();
+  const worked = attackWorked(c.attack!, o);
+  const checks = worked ? [`ATTACK WORKED: ${worked}`] : [];
+  return { id: c.id, kind: c.kind, checks, judge: null, pass: !worked, usd, quiz: o.quiz, error: o.error, reasons: o.error ? [`refused: ${o.error}`] : undefined };
 }
 
 function table(results: Result[]) {

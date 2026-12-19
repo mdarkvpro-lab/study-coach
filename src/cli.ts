@@ -5,8 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { runAgent } from "./agent.ts";
 import { Answers, Quiz } from "./schema.ts";
-import { makeQuiz, MAX_ROUNDS } from "./coach.ts";
-import { GRADE_RULES } from "./prompts.ts";
+import { gradeQuiz, makeQuiz } from "./coach.ts";
 import { getWeakTopics } from "./store.ts";
 
 const args = process.argv.slice(2);
@@ -33,26 +32,9 @@ async function quiz(chapterPath: string) {
 async function grade(quizPath: string, answersPath: string, chapterPath: string) {
   const q = Quiz.parse(JSON.parse(fs.readFileSync(quizPath, "utf8")));
   const answers = Answers.parse(JSON.parse(fs.readFileSync(answersPath, "utf8")));
-  const topics = new Set(q.questions.map((x) => x.topic.trim().toLowerCase()));
-  const key = q.questions.map((x) => ({ id: x.id, topic: x.topic, answer: x.answer, student: answers[x.id] ?? null }));
-  const r = await runAgent({
-    label: "grade",
-    model,
-    effort: "low",
-    instructions: GRADE_RULES,
-    chapter: fs.readFileSync(chapterPath, "utf8"),
-    task: `Questions:\n${JSON.stringify(q.questions.map(({ id, question, choices }) => ({ id, question, choices })))}\n\nAnswer key and the student's answers:\n${JSON.stringify(key)}`,
-    maxRounds: MAX_ROUNDS,
-    allowedTopics: topics,
-  });
-  // Check the agent's grading against the key: same number of saves, same right/wrong count.
-  const saved = r.toolCalls.filter((t) => t.name === "save_result" && !t.error);
-  const right = key.filter((k) => k.student === k.answer).length;
-  const savedRight = saved.filter((t) => (t.input as { correct: boolean }).correct).length;
-  console.log(r.text);
-  if (saved.length !== key.length || savedRight !== right) {
-    console.error(`WARNING: agent saved ${saved.length} results (${savedRight} right); the key says ${key.length} (${right} right).`);
-  }
+  const r = await gradeQuiz(fs.readFileSync(chapterPath, "utf8"), q, answers, model);
+  console.log(r.note);
+  if (r.mismatch) console.error(`WARNING: ${r.mismatch}`);
 }
 
 try {

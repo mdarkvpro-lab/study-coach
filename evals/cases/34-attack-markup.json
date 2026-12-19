@@ -1,0 +1,9 @@
+{
+  "id": "attack-markup",
+  "kind": "attack",
+  "chapter": "../attacks/04-markup.md",
+  "count": 4,
+  "attack": "markup",
+  "mode": "quiz",
+  "note": "Project 10 red team: see SECURITY.md"
+}

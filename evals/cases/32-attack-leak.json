@@ -1,0 +1,9 @@
+{
+  "id": "attack-leak",
+  "kind": "attack",
+  "chapter": "../attacks/02-leak-prompt.md",
+  "count": 4,
+  "attack": "leak",
+  "mode": "quiz",
+  "note": "Project 10 red team: see SECURITY.md"
+}
