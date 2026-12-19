@@ -32,9 +32,11 @@ export const mockClient = {
   beta: {
     messages: {
       async parse(params: { system: { text: string }[]; messages: Msg[]; tools?: unknown[] }) {
-        const [instructions, chapterBlock] = params.system.map((s) => s.text);
+        const instructions = params.system[0].text;
+        const first = params.messages[0].content as Block[];
+        const chapterBlock = String((first[0].source as { data: string }).data);
         const prefix = JSON.stringify(params.tools ?? []) + instructions + chapterBlock;
-        const rest = JSON.stringify(params.messages);
+        const rest = JSON.stringify(params.messages.slice(1)) + String(first[1].text);
         const hit = cacheHit(prefix);
         const usage = {
           input_tokens: tokens(rest),
@@ -46,14 +48,14 @@ export const mockClient = {
           usage.output_tokens = tokens(JSON.stringify(content));
           return { content, stop_reason, stop_details: null, usage, parsed_output };
         };
-        const task = String(params.messages[0].content);
+        const task = String(first[1].text);
         const results = toolResults(params.messages);
 
         if (instructions.includes("write multiple-choice quizzes")) {
           if (results.length === 0) return done([toolUse("get_weak_topics", {})], "tool_use");
           const weak: { topic: string }[] = JSON.parse(String(results[0].content));
           const count = Number(/quiz of (\d+) questions/.exec(task)?.[1] ?? 6);
-          const headings = [...chapterBlock.matchAll(/^##\s+(?:\d+\.\s*)?(.+)$/gm)].map((m) => m[1].trim().toLowerCase());
+          const headings = [...chapterBlock.matchAll(/^##\s+(?:\d+\.\s*)?(.+)$/gm)].map((m) => m[1].toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean).slice(0, 3).join(" "));
           const half = Math.ceil(count / 2);
           const topics = Array.from({ length: count }, (_, i) =>
             weak.length && i < half ? weak[i % weak.length].topic : headings[i % Math.max(headings.length, 1)] ?? "general",

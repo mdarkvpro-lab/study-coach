@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { textErrors } from "./guard.ts";
+import { Topic } from "./tools.ts";
 
 // What the API is asked to produce (structured output keeps it to this shape).
 export const Quiz = z.object({
@@ -24,9 +26,13 @@ export function checkQuiz(q: Quiz, count: number): string[] {
     if (ids.has(x.id)) errors.push(`duplicate id ${x.id}`);
     ids.add(x.id);
     if (x.choices.length !== 4) errors.push(`${x.id}: needs 4 choices, has ${x.choices.length}`);
-    if (!x.topic.trim()) errors.push(`${x.id}: empty topic`);
+    if (!Topic.safeParse(x.topic).success) errors.push(`${x.id}: topic "${x.topic.slice(0, 40)}" is not a plain short name`);
     if (!x.question.trim()) errors.push(`${x.id}: empty question`);
+    for (const [field, text] of [["question", x.question], ["explanation", x.explanation], ["topic", x.topic], ...x.choices.map((c, i) => [`choice ${"ABCD"[i]}`, c])]) {
+      errors.push(...textErrors(text, `${x.id} ${field}`));
+    }
   }
+  if (q.questions.length >= 4 && new Set(q.questions.map((x) => x.answer)).size === 1) errors.push("every answer is the same letter");
   return errors;
 }
 

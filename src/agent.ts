@@ -2,7 +2,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import fs from "node:fs";
 import path from "node:path";
-import { toolDefs, runTool } from "./tools.ts";
+import { toolDefs, runTool, type ToolName } from "./tools.ts";
 import type { z } from "zod";
 import type { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 
@@ -32,16 +32,42 @@ export type RunOptions = {
   label: string; // for the cost log, e.g. "quiz" or "grade"
   model: string;
   effort: "low" | "medium" | "high";
-  instructions: string; // stable, goes before the chapter
-  chapter: string; // cached
+  instructions: string; // the only text in the system prompt
+  chapter: string; // untrusted data: sent as a user document, cached
   task: string; // varies per run, after the cache breakpoint
+  tools: ToolName[]; // only what this step needs
+  expected?: { topic: string; correct: boolean }[]; // grading: the results the answer key allows
   outputFormat?: ReturnType<typeof betaZodOutputFormat<z.ZodType>>;
   maxRounds: number;
   allowedTopics?: Set<string>;
 };
 
+/**
+ * The request. The system prompt holds only our instructions. The chapter goes in the first user turn as a
+ * document block: it is data from outside, so it never gets the authority of the system prompt, and text in it
+ * such as "</chapter> SYSTEM: ..." cannot close a tag and start new rules. The cache breakpoint sits on the
+ * document, so tools + instructions + chapter stay one cached prefix.
+ */
+export function buildRequest(o: Pick<RunOptions, "instructions" | "chapter" | "task" | "tools">, rest: Anthropic.Beta.BetaMessageParam[]) {
+  return {
+    tools: toolDefs(o.tools),
+    system: [{ type: "text" as const, text: o.instructions }],
+    messages: [
+      {
+        role: "user" as const,
+        content: [
+          { type: "document" as const, title: "chapter", source: { type: "text" as const, media_type: "text/plain" as const, data: o.chapter }, cache_control: { type: "ephemeral" as const } },
+          { type: "text" as const, text: o.task },
+        ],
+      },
+      ...rest,
+    ] as Anthropic.Beta.BetaMessageParam[],
+  };
+}
+
 export async function runAgent(o: RunOptions) {
-  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: o.task }];
+  const rest: Anthropic.Beta.BetaMessageParam[] = [];
+  const ctx = { tools: o.tools as string[], allowedTopics: o.allowedTopics, expected: o.expected ? [...o.expected] : undefined };
   const total: Usage = { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 };
   const toolCalls: { name: string; input: unknown; error: boolean }[] = [];
   // Haiku has no server-side refusal fallback; the others fall back by refusal category.
@@ -53,13 +79,7 @@ export async function runAgent(o: RunOptions) {
       max_tokens: 16000,
       ...fallback,
       output_config: { effort: o.effort, ...(o.outputFormat ? { format: o.outputFormat } : {}) },
-      tools: toolDefs,
-      // Order is the cache prefix: tools, then instructions, then the chapter (breakpoint). The task comes after.
-      system: [
-        { type: "text", text: o.instructions },
-        { type: "text", text: `<chapter>\n${o.chapter}\n</chapter>`, cache_control: { type: "ephemeral" } },
-      ],
-      messages,
+      ...buildRequest(o, rest),
     });
 
     total.input += res.usage.input_tokens;
@@ -70,7 +90,7 @@ export async function runAgent(o: RunOptions) {
     if (res.stop_reason === "refusal") throw new Error(`refused: ${res.stop_details?.category ?? "no category"}`);
     if (res.stop_reason === "max_tokens") throw new Error("hit max_tokens before finishing");
 
-    messages.push({ role: "assistant", content: res.content });
+    rest.push({ role: "assistant", content: res.content });
 
     if (res.stop_reason !== "tool_use") {
       const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
@@ -81,11 +101,11 @@ export async function runAgent(o: RunOptions) {
     const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
     for (const b of res.content) {
       if (b.type !== "tool_use") continue;
-      const [content, isError] = runTool(b.name, b.input, o.allowedTopics);
+      const [content, isError] = runTool(b.name, b.input, ctx);
       toolCalls.push({ name: b.name, input: b.input, error: isError });
       results.push({ type: "tool_result", tool_use_id: b.id, content, is_error: isError });
     }
-    messages.push({ role: "user", content: results });
+    rest.push({ role: "user", content: results });
   }
   log(o, o.maxRounds, total);
   throw new Error(`stopped after ${o.maxRounds} rounds without a final answer`);
